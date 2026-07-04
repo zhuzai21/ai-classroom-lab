@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>大模型是怎样“说话”的？｜AI原理可视化实验台</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/podcast.css" />
+  <link rel="stylesheet" href="/video.css" />
+</head>
+<body>
+  <header class="hero" id="top">
+    <nav class="topbar"><a class="brand" href="#top"><i>AI</i> 大模型原理实验台</a><div><a href="#journey">学习地图</a><a href="#quiz">随堂测验</a><button id="openPodcast" class="tiny">🎧 播客讲解</button><button id="teacherMode" class="tiny">教师提示：关</button></div></nav>
+    <div class="hero-grid">
+      <div class="hero-copy"><p class="eyebrow">AI GENERAL EDUCATION LAB</p><h1>大模型是怎样<br><em>“说话”</em>的？</h1><p class="lead">从一句人类语言出发，亲手走完大模型生成回答的全过程。无需数学和编程基础。</p><div class="hero-actions"><a class="primary" href="#journey">开始7站实验</a><button class="secondary" id="playStory">播放60秒全流程</button></div><p class="meta">适合大学AI通识课 · 建议课堂时长 45—90 分钟</p></div>
+      <div class="machine" aria-label="大模型回答流程动画">
+        <div class="machine-input"><span>你问</span><b>“天空为什么是蓝色？”</b></div>
+        <div class="machine-core">
+          <div class="pulse"></div><strong>大模型</strong><small id="machineState">等待问题…</small>
+          <div class="mini-flow"><span>切词</span><i>→</i><span>找关系</span><i>→</i><span>猜下一个词</span></div>
+        </div>
+        <div class="machine-output"><span>它回答</span><b id="machineOutput">“因为阳光中的蓝光……”</b></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="big-idea"><p>先记住这句话</p><h2>大模型不是在数据库里“找到答案”，<br>而是在上下文中不断预测<em>下一个最可能的Token</em>。</h2></section>
+
+  <nav class="journey-nav" id="journey" aria-label="七站学习地图">
+    <a href="#station1"><b>01</b><span>切成Token</span></a><a href="#station2"><b>02</b><span>变成向量</span></a><a href="#station3"><b>03</b><span>注意上下文</span></a><a href="#station4"><b>04</b><span>预测下一个</span></a><a href="#station5"><b>05</b><span>从数据学习</span></a><a href="#station6"><b>06</b><span>为何会幻觉</span></a><a href="#station7"><b>07</b><span>能力与边界</span></a>
+  </nav>
+
+  <main>
+    <section class="station" id="station1" data-chapter="1">
+      <div class="station-title"><span>第一站 · 输入</span><h2>机器不直接读文字，先把它切成 Token</h2><p>类比：像把一句话切成一块块乐高积木。Token可能是字、词、词的一部分或标点。</p></div>
+      <div class="lab-grid">
+        <article class="lesson-card"><div class="analogy">🧩 <b>生活类比</b><p>人读“人工智能”，看到一个概念；模型可能先看到“人｜工｜智｜能”四块编号积木。</p></div><label>输入任意一句话<textarea id="tokenText" rows="4">大模型为什么会产生幻觉？ AI learns patterns.</textarea></label><div class="button-row"><button class="primary" id="tokenizeBtn">切给我看</button><button class="secondary sample" data-target="tokenText" data-value="ChatGPT是怎样回答问题的？">换个例子</button></div><div class="teacher-note">教学追问：中英文的Token效率为何不同？这会怎样影响使用成本？</div></article>
+        <article class="visual-card"><div class="metric-row"><div><strong id="tokenCount">0</strong><span>Token</span></div><div><strong id="charCount">0</strong><span>字符</span></div><div><strong id="tokenCost">¥0.0000</strong><span>模拟成本</span></div></div><div id="tokenOutput" class="tokens"></div><div class="takeaway"><b>你刚刚看见了：</b><span>文本先被切块，再被转换成编号。模型处理的是编号，不是“文字本身”。</span></div></article>
+      </div>
+    </section>
+
+    <section class="station dark-station" id="station2" data-chapter="2">
+      <div class="station-title"><span>第二站 · 表示</span><h2>编号没有意义，模型把它放进“意义空间”</h2><p>每个Token会变成一串数字——向量。意思相近的词，在空间里通常更靠近。</p></div>
+      <div class="lab-grid">
+        <article class="lesson-card dark-card"><div class="analogy">🗺️ <b>生活类比</b><p>像一张“意义地图”：猫靠近狗，苹果靠近香蕉，国王与女王共享许多方向。</p></div><p class="instruction">点击一个词，观察它与其他词的距离和相似度。</p><div id="wordPicker" class="word-picker"></div><div class="vector-readout"><span>当前词</span><b id="selectedWord">猫</b><code id="selectedVector">[0.82, 0.31, …]</code></div><div class="teacher-note">向量的每一维通常不能简单解释，但整体位置能编码复杂关系。</div></article>
+        <article class="visual-card vector-card"><svg id="vectorSpace" viewBox="0 0 700 440" aria-label="词向量空间"></svg><div class="takeaway"><b>你刚刚看见了：</b><span>模型把意义变成空间关系，因此能发现相似、类别和类比关系。</span></div></article>
+      </div>
+    </section>
+
+    <section class="station" id="station3" data-chapter="3">
+      <div class="station-title"><span>第三站 · Transformer核心</span><h2>注意力机制：每个词都在问“我该关注谁？”</h2><p>同一个“它”，会因为上下文不同而指向不同对象。注意力让Token彼此交换信息。</p></div>
+      <div class="lab-grid">
+        <article class="lesson-card"><div class="analogy">🔦 <b>生活类比</b><p>像舞台上的聚光灯：当前词会把更多光投向与自己最相关的词。</p></div><label>选择句子<select id="attentionExample"><option value="table">小王把花瓶放在桌上，因为它很稳。</option><option value="vase">小王把花瓶放在桌上，因为它很漂亮。</option><option value="bank">他走到银行，准备取出一些钱。</option></select></label><p class="instruction">点击句中的任意Token，观察它关注谁：</p><div id="attentionSentence" class="sentence-tokens"></div><div class="teacher-note">这是用于解释机制的教学模拟，不是商业模型内部真实权重。</div></article>
+        <article class="visual-card"><h3 id="attentionTitle">“它”在关注谁？</h3><div id="attentionBeams" class="attention-beams"></div><div class="attention-explain" id="attentionExplain"></div><div class="takeaway"><b>你刚刚看见了：</b><span>词义不是孤立固定的；上下文通过注意力改变Token的表示。</span></div></article>
+      </div>
+    </section>
+
+    <section class="station warm-station" id="station4" data-chapter="4">
+      <div class="station-title"><span>第四站 · 生成</span><h2>一次只猜一个Token，连续猜出整段回答</h2><p>模型为所有候选Token打分，再按概率选择一个；新Token加入上下文后，继续下一轮。</p></div>
+      <div class="prediction-layout">
+        <article class="lesson-card"><label>句子开头<select id="promptSelect"><option value="sky">天空之所以呈现蓝色，是因为</option><option value="ai">人工智能最擅长的是</option><option value="poem">春风又绿江南岸，明月</option></select></label><label class="range-label">温度 Temperature <b id="tempValue">0.7</b><input id="temperature" type="range" min="0" max="1.5" step="0.1" value="0.7"></label><div class="temperature-scale"><span>稳定、保守</span><span>多样、意外</span></div><button class="primary wide" id="predictBtn">预测下一个Token</button><div class="teacher-note">温度不是“知识多少”，而是改变候选概率的平坦程度。</div></article>
+        <article class="visual-card prediction-card"><div class="generated"><span>当前上下文</span><p id="generatedText">天空之所以呈现蓝色，是因为</p></div><div id="probabilityBars" class="probability-bars"></div><div class="button-row"><button id="chooseTop" class="primary">选择最高概率</button><button id="sampleToken" class="secondary">按概率抽一个</button><button id="resetPrediction" class="text-button">重置</button></div></article>
+      </div>
+      <div class="takeaway full"><b>最关键的顿悟：</b><span>长篇回答看似经过完整思考，底层却是“预测一个Token → 加回上下文 → 再预测一个”的高速循环。</span></div>
+    </section>
+
+    <section class="station" id="station5" data-chapter="5">
+      <div class="station-title"><span>第五站 · 训练</span><h2>它如何学会预测？看海量文本，反复“猜错—纠正”</h2><p>训练时隐藏下一个Token，让模型预测；预测越离谱，损失越大，参数就被微调一点点。</p></div>
+      <div class="training-grid">
+        <article class="lesson-card"><div class="analogy">🏀 <b>生活类比</b><p>像练习投篮：投一次、看偏差、调整动作。不是背下一份答案，而是逐渐掌握模式。</p></div><div class="training-example"><span>训练文本</span><p>“水在 100℃ 时会 <mark id="hiddenWord">[遮住]</mark>。”</p><div id="trainGuess" class="guess-row"><button data-word="沸腾">沸腾</button><button data-word="结冰">结冰</button><button data-word="消失">消失</button></div><p id="trainFeedback">请选择模型应该猜的下一个Token。</p></div><label class="range-label">训练轮次 <b id="epochValue">1</b><input id="epoch" type="range" min="1" max="10" value="1"></label></article>
+        <article class="visual-card"><div class="training-stages"><div class="active"><b>① 预训练</b><span>从海量文本学习语言和知识模式</span></div><div><b>② 指令微调</b><span>学习理解问题、按照要求回答</span></div><div><b>③ 人类反馈</b><span>学习更有帮助、更安全的表达</span></div></div><svg id="lossChart" viewBox="0 0 620 240" aria-label="训练损失下降曲线"></svg><div class="takeaway"><b>你刚刚看见了：</b><span>“学习”就是不断调整数十亿参数，让正确Token的概率越来越高。</span></div></article>
+      </div>
+    </section>
+
+    <section class="station danger-station" id="station6" data-chapter="6">
+      <div class="station-title"><span>第六站 · 局限</span><h2>为什么会一本正经地胡说？因为“流畅”不等于“真实”</h2><p>模型的训练目标是生成可能的文字，并不天然拥有事实核验器；信息不足时，它仍可能继续补全。</p></div>
+      <div class="rag-lab">
+        <article class="lesson-card"><label>向模型提问<textarea id="hallucinationQuestion" rows="3">请介绍一下海蓝大学第一任校长的生平。</textarea></label><div class="source-toggle"><div><b>可靠资料库（RAG）</b><span>海蓝大学校史：学校创办于2018年，首任校长为林海教授……</span></div><label class="switch"><input id="ragToggle" type="checkbox"><i></i></label></div><button id="askHallucination" class="primary wide">让模型回答</button></article>
+        <article class="visual-card"><div class="answer-status"><span id="answerBadge" class="badge warning">未连接资料</span><span id="confidence">语言置信感：高</span></div><div id="hallucinationAnswer" class="model-answer">点击“让模型回答”，观察有无资料时的区别。</div><div id="evidencePanel" class="evidence hidden"><b>可核验证据</b><p>来源：《海蓝大学校史》，第1章</p></div><div class="takeaway"><b>关键区别：</b><span>RAG不是让模型“更聪明”，而是在回答前把相关可靠资料放进上下文。</span></div></article>
+      </div>
+    </section>
+
+    <section class="station final-station" id="station7" data-chapter="7">
+      <div class="station-title"><span>第七站 · 全景</span><h2>现在，把完整链路装回脑中</h2><p>大模型的能力与边界，都能从这条生成链路中找到原因。</p></div>
+      <div class="pipeline" id="pipeline">
+        <div><i>1</i><b>人类文字</b><span>输入问题</span></div><em>→</em><div><i>2</i><b>Token</b><span>切块编号</span></div><em>→</em><div><i>3</i><b>向量</b><span>表示意义</span></div><em>→</em><div><i>4</i><b>注意力</b><span>结合上下文</span></div><em>→</em><div><i>5</i><b>概率</b><span>预测下一个</span></div><em>→</em><div><i>6</i><b>循环</b><span>生成回答</span></div>
+      </div>
+      <div class="ability-grid"><article><span>它为什么会写作？</span><b>学到了语言模式</b></article><article><span>为什么能举一反三？</span><b>向量与注意力组合关系</b></article><article><span>为什么答案不唯一？</span><b>按概率选择Token</b></article><article><span>为什么可能胡说？</span><b>生成目标不等于事实核验</b></article></div>
+    </section>
+
+    <section class="quiz" id="quiz">
+      <div class="station-title"><span>毕业小测 · 3分钟</span><h2>你真的理解了吗？</h2><p>完成4道题，生成你的“原理通关卡”。</p></div>
+      <div id="quizQuestions" class="quiz-grid"></div><button id="submitQuiz" class="primary">提交答案</button><div id="quizResult" class="quiz-result hidden"></div>
+    </section>
+  </main>
+
+  <aside id="podcastPlayer" class="podcast-player" aria-label="七站播客讲解">
+    <div class="podcast-head"><div><span>AI 通识播客</span><b>听懂大模型</b></div><button id="closePodcast" aria-label="关闭播客播放器">×</button></div>
+    <div class="podcast-cover"><i>🎧</i><div><small id="podcastIndex">第 1 / 7 站</small><h3 id="podcastTitle">Token：机器怎样读懂文字？</h3></div></div>
+    <p id="podcastSummary">先从最容易忽略的一步开始：机器其实不认识文字。</p>
+    <div class="podcast-progress"><i id="podcastProgress"></i></div>
+    <div class="podcast-controls"><button id="podcastPrev" aria-label="上一章">↶</button><button id="podcastPlay" class="play" aria-label="播放">▶</button><button id="podcastNext" aria-label="下一章">↷</button><label>声音<select id="podcastVoice"><option>正在读取声音…</option></select></label><label>语速<select id="podcastRate"><option value="0.88">舒缓</option><option value="0.96" selected>自然</option><option value="1.08">轻快</option></select></label></div>
+    <details><summary>查看本章讲稿</summary><p id="podcastTranscript"></p></details>
+    <p class="podcast-note" id="podcastSupport">自然播报会按句停顿并轻微改变节奏。点击播放后才会发声。</p>
+  </aside>
+  <div id="videoModal" class="video-modal" aria-hidden="true">
+    <div class="video-shell"><button id="closeVideo" class="video-close" aria-label="关闭短视频">×</button>
+      <div class="short-video"><div class="video-brand">AI原理 · 60秒听懂</div><div id="videoScene" class="video-scene"><i id="videoIcon">🧩</i><small id="videoKicker">第一站</small><h2 id="videoHeadline">机器不认识文字</h2><p id="videoCaption">它先把一句话切成Token积木</p><div id="videoVisual" class="video-visual"></div></div><div class="video-subtitle" id="videoSubtitle"></div><div class="video-timeline"><i id="videoProgress"></i></div></div>
+      <div class="video-side"><span id="videoChapter">第 1 / 7 支</span><h3 id="videoTitle">Token：机器怎样读懂文字？</h3><p>网页动画短片 · 分镜字幕 · 自然讲解</p><div class="video-controls"><button id="videoPrev">上一支</button><button id="videoPlay" class="primary">▶ 播放</button><button id="videoNext">下一支</button></div><label class="video-audio"><input id="videoNarration" type="checkbox" checked> 同步语音讲解</label><div id="videoDots" class="video-dots"></div></div>
+    </div>
+  </div>
+  <aside id="teacherPanel" class="teacher-panel"><b>教师使用建议</b><p>每站先让学生操作，再请他们用自己的话完成一句“我刚刚看见了……”。教师最后补充概念，而不是先讲完原理。</p><p>课堂节奏：体验3分钟 → 同伴解释2分钟 → 教师澄清2分钟。</p></aside>
+  <button id="backTop" class="back-top" aria-label="返回顶部">↑</button>
+  <footer><b>AI 大模型原理可视化实验台</b><span>教学模拟用于理解机制，不代表任何商业模型内部的真实参数与权重。</span></footer>
+  <script src="/app.js"></script>
+  <script src="/podcast.js"></script>
+  <script src="/video.js"></script>
+</body>
+</html>
